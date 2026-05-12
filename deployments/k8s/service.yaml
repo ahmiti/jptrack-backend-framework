@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: jptrack-api
+  labels:
+    app: jptrack-api
+spec:
+  selector:
+    app: jptrack-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: ClusterIP

@@ -1,0 +1,201 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jptrack-api
+  labels:
+    app: jptrack-api
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: jptrack-api
+  template:
+    metadata:
+      labels:
+        app: jptrack-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: jptrack-api
+          image: jptrack-framework:latest
+          command: ["./jptrack", "api"]
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: JPTRACK_APP_NAME
+              value: "jptrack-api"
+            - name: JPTRACK_LOGGING_FORMAT
+              value: "json"
+            - name: JPTRACK_AUTH_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jptrack-secrets
+                  key: jwt-secret
+            - name: JPTRACK_DATABASE_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: jptrack-secrets
+                  key: postgres-dsn
+            - name: JPTRACK_REDIS_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: jptrack-config
+                  key: redis-addr
+            - name: JPTRACK_KAFKA_BROKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: jptrack-config
+                  key: kafka-brokers
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jptrack-worker
+  labels:
+    app: jptrack-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jptrack-worker
+  template:
+    metadata:
+      labels:
+        app: jptrack-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: jptrack-worker
+          image: jptrack-framework:latest
+          command: ["./jptrack", "worker"]
+          env:
+            - name: JPTRACK_APP_NAME
+              value: "jptrack-worker"
+            - name: JPTRACK_LOGGING_FORMAT
+              value: "json"
+            - name: JPTRACK_KAFKA_BROKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: jptrack-config
+                  key: kafka-brokers
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jptrack-consumer
+  labels:
+    app: jptrack-consumer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jptrack-consumer
+  template:
+    metadata:
+      labels:
+        app: jptrack-consumer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: jptrack-consumer
+          image: jptrack-framework:latest
+          command: ["./jptrack", "consumer"]
+          env:
+            - name: JPTRACK_APP_NAME
+              value: "jptrack-consumer"
+            - name: JPTRACK_LOGGING_FORMAT
+              value: "json"
+            - name: JPTRACK_KAFKA_BROKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: jptrack-config
+                  key: kafka-brokers
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jptrack-scheduler
+  labels:
+    app: jptrack-scheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jptrack-scheduler
+  template:
+    metadata:
+      labels:
+        app: jptrack-scheduler
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: jptrack-scheduler
+          image: jptrack-framework:latest
+          command: ["./jptrack", "scheduler"]
+          env:
+            - name: JPTRACK_APP_NAME
+              value: "jptrack-scheduler"
+            - name: JPTRACK_LOGGING_FORMAT
+              value: "json"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"

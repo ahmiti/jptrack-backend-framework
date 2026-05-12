@@ -1,0 +1,45 @@
+app:
+  name: jptrack-framework
+  port: "8080"
+  mode: api
+  version: "1.0.0"
+
+logging:
+  level: debug
+  format: pretty
+
+http:
+  read_timeout: 30
+  write_timeout: 30
+  idle_timeout: 60
+
+database:
+  driver: postgres
+  dsn: "postgres://localhost:5432/jptrack?sslmode=disable"
+  max_open_conns: 25
+  max_idle_conns: 5
+  conn_max_lifetime_seconds: 300
+
+redis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+
+kafka:
+  brokers:
+    - "localhost:9092"
+  group_id: "jptrack-framework"
+  username: ""
+  password: ""
+
+scylla:
+  hosts:
+    - "localhost:9042"
+  keyspace: "jptrack"
+  username: ""
+  password: ""
+  timeout: 10
+
+auth:
+  jwt_secret: "change-me-in-production-use-env-JPTRACK_AUTH_JWT_SECRET"
+  jwt_issuer: "jptrack"
